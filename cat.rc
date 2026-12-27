@@ -1,0 +1,32 @@
+#pragma code_page(65001)
+1 24 "desktop.manifest"
+101 ICON "cat.ico"
+102 RCDATA "HachiMaruPop-Rest.ttf"
+103 RCDATA "HachiMaruPop-OFL.txt"
+1 VERSIONINFO
+FILEVERSION 1,6,4,0
+PRODUCTVERSION 1,6,4,0
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404B0"
+  BEGIN
+   VALUE "FileDescription", "猫猫桌面"
+   VALUE "ProductName", "猫猫桌面"
+   VALUE "OriginalFilename", "猫猫桌面.exe"
+   VALUE "ProductVersion", "1.6.4"
+   VALUE "FileVersion", "1.6.4"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x804, 1200
+ END
+END
+
+
+
+
+

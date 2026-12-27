@@ -1,0 +1,22 @@
+# Local notes, layout, lock settings and test output
+data/
+check/
+settings.ini
+calendar-colors.ini
+note.txt
+
+# Zig, generated files and local releases
+/tool/
+/cache*/
+/local*/
+.zig-cache/
+zig-out/
+*.res
+*.obj
+*.pdb
+*.exe
+*.zip
+!/downloads/PixelDesk-*-Win64.zip
+/[0-9]*.[0-9]*.[0-9]*/
+Thumbs.db
+desktop.ini
