@@ -288,12 +288,12 @@ void prompt(int type){
  SendMessage(input,EM_SETLIMITTEXT,128,0);
  }else{
  layout();
- const W* anchors[]={L"左上",L"中上",L"右上",L"左中",L"中心",L"右中",L"左下",L"中下",L"右下"};
+ const W* anchors[]={L"左上",L"中上",L"右上",L"左中",L"中心",L"右中",L"左下",L"中下",L"右下",L"默认布局"};
  for(int i=0;i<4;i++){
  int y=17+45*i;control(L"STATIC",i<3?names[i]:L"显示器",18,y+3,98,25,0);
  HWND c=opts[i]=control(L"COMBOBOX",L"",120,y,220,250,10+i,CBS_DROPDOWNLIST|WS_VSCROLL);
- int selected=i<3?pos[i]:0;
- for(int j=0;j<(i==3?count+1:9);j++){
+ int selected=i<3?anchorIndex(i):0;
+ for(int j=0;j<(i==3?count+1:10);j++){
  W name[100]=L"跟随主屏";if(i==3&&j){auto&m=mon[j-1];swprintf(name,100,L"屏幕 %d    %ld × %ld",j,m.area.right-m.area.left,m.area.bottom-m.area.top);if(!wcscmp(screen,m.id))selected=j;}
  SendMessage(c,CB_ADDSTRING,0,(LPARAM)(i<3?anchors[j]:name));
  }SendMessage(c,CB_SETCURSEL,selected,0);
@@ -338,7 +338,7 @@ LRESULT CALLBACK controls(HWND h,UINT m,WPARAM w,LPARAM l){
  }
  if(arranging&&mode==4){
  if(m==WM_CLOSE||(m==WM_COMMAND&&LOWORD(w)==2)){cancelArrange();DestroyWindow(h);return 0;}
- if(m==WM_COMMAND&&LOWORD(w)==3){endDrag();memset(custom,0,sizeof custom);layout();return 0;}
+ if(m==WM_COMMAND&&LOWORD(w)==3){endDrag();restorePreset();layout();return 0;}
  if(m==WM_COMMAND&&LOWORD(w)==1){
  endDrag();if(!persist()){MessageBox(h,L"布局保存失败，请检查目录权限。",L"猫猫桌面",0);return 0;}
  arranging=false;DestroyWindow(h);layout();return 0;
@@ -350,8 +350,12 @@ LRESULT CALLBACK controls(HWND h,UINT m,WPARAM w,LPARAM l){
  if(mode==3){
  int next[3];for(int i=0;i<3;i++){
  next[i]=SendMessage(opts[i],CB_GETCURSEL,0,0);
- for(int j=0;j<i;j++)if(next[j]==next[i]){MessageBox(h,L"请为每个组件选择不同的位置。",L"位置重叠",0);return 0;}}
- for(int i=0;i<3;i++){if(next[i]!=pos[i])custom[i]={};save(names[i],pos[i]=next[i]);}persist();
+ for(int j=0;j<i;j++)if(next[i]!=9&&next[i]==next[j]){MessageBox(h,L"请为每个组件选择不同的位置。",L"位置重叠",0);return 0;}}
+ for(int i=0;i<3;i++){
+  if(next[i]==9)custom[i]=usePreset;
+  else if(next[i]>=0&&next[i]!=anchorIndex(i)){custom[i]={};save(names[i],pos[i]=next[i]);}
+ }
+ if(!persist()){MessageBox(h,L"布局保存失败，请检查目录权限。",L"猫猫桌面",0);return 0;}
  int ix=SendMessage(opts[3],CB_GETCURSEL,0,0);
  wcscpy(screen,ix>0&&ix<=count?mon[ix-1].id:L"");WritePrivateProfileString(L"desk",L"monitor",screen,ini);layout();
  }else{
@@ -596,6 +600,21 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,W*args,int){
    _wfreopen(report,L"w, ccs=UTF-8",stdout);
    if(wcsstr(args,L"--surface"))return testSurfaces()?0:16;
    devices=scan();locks=0;attach();
+   if(wcsstr(args,L"--preset")){
+    if(!active.dpi)return 20;
+    for(int i=0;i<3;i++){
+     RECT want=presetRect(i,active.area),r=placed[i];
+     wprintf(L"preset%d x=%ld y=%ld width=%ld height=%ld atDefault=%d\n",i,
+       r.left-active.area.left,r.top-active.area.top,r.right-r.left,r.bottom-r.top,EqualRect(&want,&r));
+     if(anchorIndex(i)!=9||r.right-r.left!=want.right-want.left||r.bottom-r.top!=want.bottom-want.top)return 21;
+    }
+    prompt(3);SendMessage(box,WM_COMMAND,1,0);
+    if(box||!persist())return 22;
+    memset(custom,0,sizeof custom);loadPositions();
+    for(int i=0;i<3;i++)if(anchorIndex(i)!=9)return 23;
+    for(auto h:pan)if(h)DestroyWindow(h);
+    return 0;
+   }
    wprintf(L"icons=%d\n",iconCount);
    prompt(3);
    if(!testDialogBounds())return 17;
@@ -615,7 +634,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,W*args,int){
    RECT oldPanel=placed[0];
    custom[1]={100,100,260,120};
    SendMessage(box,WM_COMMAND,3,0);
-   if(custom[1].w||!testDialogBounds())return 19;
+   if(anchorIndex(0)!=9||anchorIndex(1)!=9||anchorIndex(2)!=9||!testDialogBounds())return 19;
    wprintf(L"resetLayout=1\n");
    if(blocked&&iconCount){
     DWORD bytes=GetRegionData(blocked,0,0);

@@ -1,6 +1,18 @@
 #include <oleacc.h>
 struct Placement { int x,y,w,h; }; // fractions of available travel, size in DIPs
 Placement custom[3],before[3];
+// Each component's left, top, width and height in 1/10000 of the work area.
+// A negative width in a stored Placement means use this responsive preset.
+constexpr Placement preset[]={{3271,8145,2500,1627},{3266,3968,2526,4097},{5823,3968,4047,5804}};
+constexpr Placement usePreset={0,0,-1,0};
+void restorePreset(){for(auto& p:custom)p=usePreset;}
+int anchorIndex(int i){return custom[i].w<0?9:pos[i];}
+RECT presetRect(int i,RECT area){
+ auto p=preset[i];
+ int w=area.right-area.left,h=area.bottom-area.top;
+ int x=area.left+MulDiv(p.x,w,10000),y=area.top+MulDiv(p.y,h,10000);
+ return {x,y,x+MulDiv(p.w,w,10000),y+MulDiv(p.h,h,10000)};
+}
 bool arranging=false;
 int drag=-1;
 bool sizing=false;
@@ -19,6 +31,7 @@ void loadPositions(){
  if(!GetPrivateProfileStruct(L"desk",L"positions3",custom,sizeof custom,ini)){
   Placement old[4]={};
   if(GetPrivateProfileStruct(L"desk",L"positions2",old,sizeof old,ini))memcpy(custom,old,sizeof custom);
+  else for(int i=0;i<3;i++)custom[i]=readInt(names[i],-1)<0?usePreset:Placement{};
  }
 }
 bool persist(){
@@ -106,6 +119,7 @@ void layout(){
  int x=r.left+(manual?MulDiv(w-a,p.x,10000):16+(w-a-32)*(pos[i]%3)/2);
  int y=r.top+(manual?MulDiv(h-b,p.y,10000):16+(h-b-32)*(pos[i]/3)/2);
  RECT want={x,y,x+a,y+b};
+ if(p.w<0)want=presetRect(i,r);
  RECT actual=fitPanel(want,busy);
  placePanel(i,actual);
  HRGN used=CreateRectRgnIndirect(&actual);
